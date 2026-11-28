@@ -117,6 +117,11 @@ class UserPreferencesPersistenceTest {
 
         repository.setAppTheme(appTheme = AppTheme.DARK)
 
+        // The write is started on the repository's own scope, so there is no call to wait on.
+        // The flow is fed by the store itself, so waiting for it to report the new value is
+        // waiting for the write to have landed.
+        repository.appThemeFlow.first { it == AppTheme.DARK }
+
         assertEquals(AppTheme.DARK, newDiskSource(name).appTheme.first())
     }
 
