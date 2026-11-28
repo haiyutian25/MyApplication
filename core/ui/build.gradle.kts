@@ -50,8 +50,6 @@ configure<LibraryExtension> {
 }
 
 dependencies {
-    api(project(":core:domain"))
-
     implementation(project(":core:annotation"))
     implementation(project(":core:common"))
 

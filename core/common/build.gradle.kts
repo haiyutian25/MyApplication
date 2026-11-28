@@ -3,7 +3,6 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.serialization)
 }
 
 configure<LibraryExtension> {
@@ -41,20 +40,9 @@ kotlin {
     }
 }
 
+// The module holds the helpers that every layer may use and that belong to no layer of their own.
+// Each dependency is here because a source file in this module uses it, and is exposed as an api
+// when the helper's own signature mentions it.
 dependencies {
-    implementation(project(":core:annotation"))
-
     api(libs.kotlinx.coroutines.core)
-    implementation(libs.kotlinx.collections.immutable)
-    implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.kotlinx.serialization)
-    implementation(libs.timber)
-
-    testImplementation(platform(libs.junit.bom))
-    testRuntimeOnly(libs.junit.platform.launcher)
-    testImplementation(libs.junit.jupiter)
-    testImplementation(libs.junit.vintage)
-    testImplementation(libs.kotlinx.coroutines.test)
-    testImplementation(libs.mockk.mockk)
-
 }

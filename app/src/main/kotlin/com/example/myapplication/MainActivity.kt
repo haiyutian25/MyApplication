@@ -6,6 +6,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,7 +18,6 @@ import com.example.myapplication.navigation.AppNavigation
 import com.example.myapplication.ui.AppViewModel
 import com.example.myapplication.ui.platform.components.reel.ParticleLaunchReel
 import com.example.myapplication.ui.platform.theme.ThemeSwitchHost
-import com.example.myapplication.ui.platform.util.isDarkMode
 import dagger.hilt.android.AndroidEntryPoint
 
 /**
@@ -43,7 +43,7 @@ class MainActivity : AppCompatActivity() {
 
             // The theme is applied above every screen, so that no change of it can bypass the
             // reveal, whether the change came from a setting or from the system.
-            ThemeSwitchHost(isDarkMode = state.appTheme.isDarkMode()) {
+            ThemeSwitchHost(isDarkMode = state.appTheme.isDarkMode(isSystemInDarkTheme())) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     AppNavigation()
 
