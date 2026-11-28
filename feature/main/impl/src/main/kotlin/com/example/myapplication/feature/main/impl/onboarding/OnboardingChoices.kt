@@ -1,7 +1,3 @@
-// The panel is copied from another app's source: its timings and sizes are raw numbers, so the
-// file level magic number rule is waived for it.
-@file:Suppress("MagicNumber")
-
 package com.example.myapplication.feature.main.impl.onboarding
 
 import androidx.compose.animation.AnimatedVisibility
@@ -33,23 +29,31 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.myapplication.core.model.AppTheme
 import com.example.myapplication.feature.main.impl.R
+import com.example.myapplication.domain.model.AppTheme
 
 /**
  * The panel a step shows under the statements: the choice that step asks for, or nothing at all.
+ *
+ * The panel is drawn from [OnboardingState] and reports the choice the user makes as an
+ * [OnboardingUiEvent]; it keeps no state of its own.
  */
 @Composable
 internal fun OnboardingChoicePanel(
     choice: OnboardingChoice,
-    viewModel: OnboardingViewModel,
+    state: OnboardingState,
+    onEvent: (OnboardingUiEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     OnboardingPanelTransition(targetState = choice, modifier = modifier) { visibleChoice ->
         when (visibleChoice) {
             OnboardingChoice.NONE -> Spacer(modifier = Modifier.fillMaxWidth())
-            OnboardingChoice.THEME -> ThemeChoice(viewModel)
+            OnboardingChoice.THEME -> ThemeChoice(
+                selectedTheme = state.appTheme,
+                onThemeSelect = { appTheme ->
+                    onEvent(OnboardingUiEvent.ThemeSelected(appTheme = appTheme))
+                },
+            )
         }
     }
 }
@@ -58,9 +62,10 @@ internal fun OnboardingChoicePanel(
  * The one choice this app's onboarding asks for: the theme the app is drawn in.
  */
 @Composable
-private fun ThemeChoice(viewModel: OnboardingViewModel) {
-    val selectedTheme by viewModel.appTheme.collectAsStateWithLifecycle()
-
+private fun ThemeChoice(
+    selectedTheme: AppTheme,
+    onThemeSelect: (AppTheme) -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -70,7 +75,7 @@ private fun ThemeChoice(viewModel: OnboardingViewModel) {
             ChoiceOptionRow(
                 label = theme.displayName(),
                 isSelected = theme == selectedTheme,
-                onClick = { viewModel.setAppTheme(theme) },
+                onClick = { onThemeSelect(theme) },
             )
         }
     }
@@ -84,7 +89,7 @@ private fun ChoiceOptionRow(
 ) {
     val contentColor by animateColorAsState(
         targetValue = optionColorFor(isSelected),
-        animationSpec = tween(220),
+        animationSpec = tween(durationMillis = 220),
         label = "onboarding-option-color",
     )
 
@@ -104,19 +109,21 @@ private fun ChoiceOptionRow(
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
             color = contentColor,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(weight = 1f),
         )
 
         AnimatedVisibility(
             visible = isSelected,
-            enter = fadeIn(tween(200)) + scaleIn(tween(200), initialScale = 0.6f),
-            exit = fadeOut(tween(140)) + scaleOut(tween(140), targetScale = 0.6f),
+            enter = fadeIn(animationSpec = tween(durationMillis = 200)) +
+                scaleIn(animationSpec = tween(durationMillis = 200), initialScale = 0.6f),
+            exit = fadeOut(animationSpec = tween(durationMillis = 140)) +
+                scaleOut(animationSpec = tween(durationMillis = 140), targetScale = 0.6f),
         ) {
             Icon(
                 painter = painterResource(id = R.drawable.onboarding_check),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.size(15.dp),
+                modifier = Modifier.size(size = 15.dp),
             )
         }
     }

@@ -10,20 +10,28 @@ import androidx.navigation3.runtime.rememberNavBackStack
 /**
  * Thin MVVM-friendly wrapper around Navigation 3's [NavBackStack].
  *
+ * It is the whole of the navigation the app shell owns. A feature is handed the same object as a
+ * [FeatureNavigator], which exposes only the part a feature may use.
+ *
  * @param navigationState the underlying [NavBackStack] instance.
  */
 @Stable
-class AppNavigator(val navigationState: NavBackStack<NavKey>) {
+class AppNavigator(
+    val navigationState: NavBackStack<NavKey>,
+) : FeatureNavigator {
 
     /**
      * Pushes a new destination [key] onto the back stack.
      */
-    fun navigate(key: NavKey) {
+    override fun navigate(key: NavKey) {
         navigationState.add(key)
     }
 
     /**
      * Clears the back stack and replaces it with the given [key].
+     *
+     * Only the app shell replaces the stack: a feature that finished its own flow asks the app
+     * where to go next rather than clearing what is under it.
      */
     fun replace(key: NavKey) {
         navigationState.clear()
@@ -35,7 +43,7 @@ class AppNavigator(val navigationState: NavBackStack<NavKey>) {
      *
      * @return `true` if popped, `false` otherwise.
      */
-    fun goBack(): Boolean {
+    override fun goBack(): Boolean {
         if (navigationState.size <= 1) return false
         navigationState.removeAt(navigationState.size - 1)
         return true

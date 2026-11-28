@@ -43,8 +43,11 @@ dependencies {
     kover(project(":core:annotation"))
     kover(project(":core:common"))
     kover(project(":core:data"))
+    kover(project(":core:domain"))
+    kover(project(":core:logger"))
     kover(project(":core:navigation"))
     kover(project(":core:network"))
+    kover(project(":core:testing"))
     kover(project(":core:ui"))
     kover(project(":feature:main:impl"))
     kover(project(":feature:settings:impl"))
@@ -58,8 +61,11 @@ detekt {
         "core/annotation/src",
         "core/common/src",
         "core/data/src",
+        "core/domain/src",
+        "core/logger/src",
         "core/navigation/src",
         "core/network/src",
+        "core/testing/src",
         "core/ui/src",
         "feature/main/api/src",
         "feature/main/impl/src",
@@ -191,7 +197,11 @@ subprojects {
         jvmArgs = jvmArgs.orEmpty() + "-XX:+UseParallelGC" +
             // Explicitly setting the user Country and Language because tests assume en-US
             "-Duser.country=US" +
-            "-Duser.language=en"
+            "-Duser.language=en" +
+            // Robolectric reaches into FileDescriptor internals through SharedSecrets, which the
+            // JDK has refused to export since 17. Without this, every Robolectric test fails while
+            // the application state is being set up, before the test body runs.
+            "--add-opens=java.base/jdk.internal.access=ALL-UNNAMED"
     }
 }
 

@@ -1,253 +1,150 @@
 package com.example.myapplication.feature.settings.impl
 
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.os.Parcelable
-import androidx.lifecycle.viewModelScope
-import com.example.myapplication.core.model.AppLanguage
-import com.example.myapplication.core.model.AppTheme
-import com.example.myapplication.data.repository.applanguage.AppLanguageRepository
-import com.example.myapplication.data.repository.userpreferences.UserPreferencesRepository
-import com.example.myapplication.network.AppUpdateManager
-import com.example.myapplication.ui.platform.base.BaseViewModel
+import com.example.myapplication.domain.error.AppResult
+import com.example.myapplication.domain.repository.AppLanguageRepository
+import com.example.myapplication.domain.repository.UserPreferencesRepository
+import com.example.myapplication.domain.usecase.CheckForAppUpdateUseCase
+import com.example.myapplication.domain.usecase.DownloadAppUpdateUseCase
+import com.example.myapplication.domain.usecase.OpenReleasePageUseCase
+import com.example.myapplication.feature.settings.impl.update.UpdateStateHolder
+import com.example.myapplication.feature.settings.impl.update.UpdateUiEvent
+import com.example.myapplication.ui.platform.mvi.MviViewModel
+import com.example.myapplication.ui.platform.mvi.NoEffect
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlinx.parcelize.Parcelize
 import javax.inject.Inject
 
 /**
- * Manages the state and behavior of the settings screen.
+ * Manages the state and behavior of the settings screen, and of the about screen, which offers the
+ * same update check.
+ *
+ * The theme and the language are not this screen's own state: the app draws every screen in them,
+ * so they are followed from the repositories that own them and written back through the same ones.
+ * There is no rule between a value and its storage here, so no case of its own sits in between. The
+ * update flow is shared with the about screen through [UpdateStateHolder], so that a check started
+ * on one screen is the check the other shows.
  */
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
-    @ApplicationContext private val context: Context,
     private val userPreferencesRepository: UserPreferencesRepository,
     private val appLanguageRepository: AppLanguageRepository,
-    private val appUpdateManager: AppUpdateManager,
-) : BaseViewModel<SettingsState, Unit, SettingsAction>(
+    private val checkForAppUpdate: CheckForAppUpdateUseCase,
+    private val downloadAppUpdate: DownloadAppUpdateUseCase,
+    private val openReleasePage: OpenReleasePageUseCase,
+    private val updateState: UpdateStateHolder,
+) : MviViewModel<SettingsState, SettingsUiEvent, NoEffect>(
     initialState = SettingsState(
         appTheme = userPreferencesRepository.appTheme,
-        appLanguage = appLanguageRepository.appLanguageFlow.value,
-        appUpdate = AppUpdateUiState(),
+        appLanguage = appLanguageRepository.appLanguage,
+        update = updateState.state.value,
     ),
 ) {
+    private val currentVersionName: String = checkForAppUpdate.currentVersionName()
+
     init {
-        userPreferencesRepository
-            .appThemeFlow
-            .onEach { appTheme ->
-                sendAction(SettingsAction.Internal.AppThemeUpdateReceive(appTheme = appTheme))
-            }
-            .launchIn(scope = viewModelScope)
+        updateState.reduce(
+            event = UpdateUiEvent.CurrentVersionLoaded(currentVersion = currentVersionName),
+        )
 
-        appLanguageRepository
-            .appLanguageFlow
-            .onEach { appLanguage ->
-                sendAction(SettingsAction.Internal.AppLanguageUpdateReceive(appLanguage))
+        launch {
+            userPreferencesRepository.appThemeFlow.collect { appTheme ->
+                onEvent(SettingsUiEvent.ThemeChanged(appTheme = appTheme))
             }
-            .launchIn(scope = viewModelScope)
-
-        mutableStateFlow.update {
-            it.copy(appUpdate = it.appUpdate.copy(currentVersion = currentVersionName()))
         }
-    }
-
-    override fun handleAction(action: SettingsAction) {
-        when (action) {
-            is SettingsAction.AppThemeSelect -> handleAppThemeSelect(action)
-            is SettingsAction.AppLanguageSelect -> handleAppLanguageSelect(action)
-            is SettingsAction.CheckForUpdates -> handleCheckForUpdates()
-            is SettingsAction.DownloadAndInstallUpdate -> handleDownloadAndInstallUpdate()
-            is SettingsAction.OpenReleasePage -> handleOpenReleasePage()
-            is SettingsAction.DismissUpdate -> handleDismissUpdate()
-            is SettingsAction.Internal.AppLanguageUpdateReceive -> {
-                handleAppLanguageUpdateReceive(action)
+        launch {
+            appLanguageRepository.appLanguageFlow.collect { appLanguage ->
+                onEvent(SettingsUiEvent.LanguageChanged(appLanguage = appLanguage))
             }
-            is SettingsAction.Internal.AppThemeUpdateReceive -> {
-                handleAppThemeUpdateReceive(action)
+        }
+        // The update flow is shared, so this screen follows it rather than owning it.
+        launch {
+            updateState.state.collect { update ->
+                updateStateOf { current -> current.copy(update = update) }
             }
         }
     }
 
-    private fun handleAppThemeSelect(action: SettingsAction.AppThemeSelect) {
-        userPreferencesRepository.setAppTheme(appTheme = action.appTheme)
-    }
-
-    private fun handleAppLanguageSelect(action: SettingsAction.AppLanguageSelect) {
-        appLanguageRepository.setAppLanguage(appLanguage = action.appLanguage)
-    }
-
-    private fun handleAppLanguageUpdateReceive(
-        action: SettingsAction.Internal.AppLanguageUpdateReceive,
-    ) {
-        mutableStateFlow.update { it.copy(appLanguage = action.appLanguage) }
-    }
-
-    private fun handleAppThemeUpdateReceive(
-        action: SettingsAction.Internal.AppThemeUpdateReceive,
-    ) {
-        mutableStateFlow.update { it.copy(appTheme = action.appTheme) }
-    }
-
-    private fun handleCheckForUpdates() {
-        val update = mutableStateFlow.value.appUpdate
-        if (update.isChecking || update.isDownloading) return
-
-        viewModelScope.launch {
-            mutableStateFlow.update {
-                it.copy(appUpdate = it.appUpdate.copy(isChecking = true, errorMessage = null))
+    override fun handleEvent(event: SettingsUiEvent) {
+        when (event) {
+            is SettingsUiEvent.ThemeSelected -> {
+                userPreferencesRepository.setAppTheme(appTheme = event.appTheme)
             }
-            appUpdateManager.checkUpdate(currentVersionName())
-                .onSuccess { info ->
-                    mutableStateFlow.update {
-                        it.copy(appUpdate = it.appUpdate.copy(isChecking = false, info = info))
-                    }
-                }
-                .onFailure { error ->
-                    mutableStateFlow.update {
-                        it.copy(
-                            appUpdate = it.appUpdate.copy(
-                                isChecking = false,
-                                errorMessage = error.message,
-                            ),
-                        )
-                    }
-                }
+            is SettingsUiEvent.LanguageSelected -> {
+                appLanguageRepository.setAppLanguage(appLanguage = event.appLanguage)
+            }
+            is SettingsUiEvent.ThemeChanged -> updateStateOf {
+                it.copy(appTheme = event.appTheme)
+            }
+            is SettingsUiEvent.LanguageChanged -> updateStateOf {
+                it.copy(appLanguage = event.appLanguage)
+            }
+            is SettingsUiEvent.Update -> handleUpdateEvent(event = event.event)
         }
     }
 
-    private fun handleDownloadAndInstallUpdate() {
-        val url = mutableStateFlow.value.appUpdate.info?.apkDownloadUrl ?: return
-        if (mutableStateFlow.value.appUpdate.isDownloading) return
+    private fun handleUpdateEvent(event: UpdateUiEvent) {
+        when (event) {
+            UpdateUiEvent.CheckRequested -> requestCheck()
+            UpdateUiEvent.DownloadRequested -> requestDownload()
+            UpdateUiEvent.OpenReleasePageRequested -> {
+                openReleasePage(updateState.state.value.info)
+            }
+            else -> updateState.reduce(event = event)
+        }
+    }
 
-        viewModelScope.launch {
-            mutableStateFlow.update {
-                it.copy(
-                    appUpdate = it.appUpdate.copy(
-                        isDownloading = true,
-                        downloadProgress = 0f,
-                        errorMessage = null,
-                    ),
+    /**
+     * Starts a check, unless one is already running: the check takes a while, and asking twice must
+     * not mean two of them.
+     */
+    private fun requestCheck() {
+        if (updateState.state.value.isBusy) return
+
+        updateState.reduce(event = UpdateUiEvent.CheckStarted)
+        launch {
+            when (val result = checkForAppUpdate()) {
+                is AppResult.Success -> updateState.reduce(
+                    event = UpdateUiEvent.CheckSucceeded(info = result.data),
+                )
+                is AppResult.Failure -> updateState.reduce(
+                    event = UpdateUiEvent.UpdateFailed(error = result.error),
                 )
             }
-            appUpdateManager.downloadApk(url) { downloaded, total ->
-                mutableStateFlow.update {
-                    it.copy(
-                        appUpdate = it.appUpdate.copy(
-                            downloadProgress = if (total != null && total > 0) {
-                                downloaded.toFloat() / total.toFloat()
-                            } else {
-                                null
-                            },
-                        ),
-                    )
-                }
+        }
+    }
+
+    /**
+     * Downloads the build the last check found and opens the installer on it.
+     */
+    private fun requestDownload() {
+        val update = updateState.state.value
+        if (update.isDownloading) return
+
+        updateState.reduce(event = UpdateUiEvent.DownloadStarted)
+        launch {
+            val result = downloadAppUpdate(
+                info = update.info,
+                onProgress = { downloadedBytes, totalBytes ->
+                    val progress = if (totalBytes != null && totalBytes > 0) {
+                        downloadedBytes.toFloat() / totalBytes.toFloat()
+                    } else {
+                        null
+                    }
+                    updateState.reduce(event = UpdateUiEvent.DownloadProgressed(progress))
+                },
+            )
+            when (result) {
+                is AppResult.Success -> updateState.reduce(event = UpdateUiEvent.DownloadFinished)
+                is AppResult.Failure -> updateState.reduce(
+                    event = UpdateUiEvent.UpdateFailed(error = result.error),
+                )
             }
-                .onSuccess { apkFile ->
-                    mutableStateFlow.update {
-                        it.copy(
-                            appUpdate = it.appUpdate.copy(
-                                isDownloading = false,
-                                downloadProgress = 1f,
-                            ),
-                        )
-                    }
-                    appUpdateManager.installApk(apkFile)
-                }
-                .onFailure { error ->
-                    mutableStateFlow.update {
-                        it.copy(
-                            appUpdate = it.appUpdate.copy(
-                                isDownloading = false,
-                                downloadProgress = null,
-                                errorMessage = error.message,
-                            ),
-                        )
-                    }
-                }
-        }
-    }
-
-    private fun handleOpenReleasePage() {
-        val url = mutableStateFlow.value.appUpdate.info?.releaseUrl ?: return
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(intent)
-    }
-
-    private fun handleDismissUpdate() {
-        mutableStateFlow.update {
-            it.copy(appUpdate = AppUpdateUiState(currentVersion = currentVersionName()))
         }
     }
 
     /**
-     * The version name of the installed app, as shown in the manifest.
+     * Replaces the state of this screen with the result of [transform].
      */
-    private fun currentVersionName(): String = runCatching {
-        context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
-    }.getOrDefault("")
-}
-
-/**
- * Models the state of the settings screen.
- */
-@Parcelize
-data class SettingsState(
-    val appTheme: AppTheme,
-    val appLanguage: AppLanguage = AppLanguage.SYSTEM,
-    val appUpdate: AppUpdateUiState = AppUpdateUiState(),
-) : Parcelable
-
-/**
- * Models actions that the settings screen may receive.
- */
-sealed class SettingsAction {
-    /**
-     * The user has selected a new theme.
-     */
-    data class AppThemeSelect(val appTheme: AppTheme) : SettingsAction()
-
-    /**
-     * The user has picked the language the app should be shown in.
-     */
-    data class AppLanguageSelect(val appLanguage: AppLanguage) : SettingsAction()
-
-    /**
-     * The user has asked whether a newer build of the app has been published.
-     */
-    data object CheckForUpdates : SettingsAction()
-
-    /**
-     * The user has asked for the newer build the last check found to be downloaded and installed.
-     */
-    data object DownloadAndInstallUpdate : SettingsAction()
-
-    /**
-     * The user has asked for the page of the latest release to be opened in a browser.
-     */
-    data object OpenReleasePage : SettingsAction()
-
-    /**
-     * The dialog the last check opened has been closed.
-     */
-    data object DismissUpdate : SettingsAction()
-
-    /**
-     * Models internal actions that come from asynchronous processes within the ViewModel.
-     */
-    sealed class Internal : SettingsAction() {
-        /**
-         * The language has been updated from the data layer.
-         */
-        data class AppLanguageUpdateReceive(val appLanguage: AppLanguage) : Internal()
-        /**
-         * The app theme has been updated from the data layer.
-         */
-        data class AppThemeUpdateReceive(val appTheme: AppTheme) : Internal()
+    private fun updateStateOf(transform: (SettingsState) -> SettingsState) {
+        updateState(transform = transform)
     }
 }

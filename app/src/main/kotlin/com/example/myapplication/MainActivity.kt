@@ -13,33 +13,39 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.myapplication.feature.settings.impl.ParticleLaunchReel
-import com.example.myapplication.ui.platform.navigation.MyApplicationNavDisplay
+import com.example.myapplication.navigation.AppNavigation
+import com.example.myapplication.ui.AppViewModel
+import com.example.myapplication.ui.platform.components.reel.ParticleLaunchReel
 import com.example.myapplication.ui.platform.theme.ThemeSwitchHost
 import com.example.myapplication.ui.platform.util.isDarkMode
 import dagger.hilt.android.AndroidEntryPoint
 
 /**
  * The main [AppCompatActivity] for the app, responsible for hosting the Compose hierarchy.
+ *
+ * It holds nothing of its own: the app-wide state comes from [AppViewModel], the theme is applied
+ * around everything the app draws, and the destinations come from [AppNavigation].
  */
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
-    private val mainViewModel: MainViewModel by viewModels()
+    private val appViewModel: AppViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val state by mainViewModel.stateFlow.collectAsStateWithLifecycle()
+            val state by appViewModel.stateFlow.collectAsStateWithLifecycle()
 
             // The app opens with the reel, on every launch: the particles gather into the name, the
             // word lands, and the app is shown under it. The state survives a configuration change,
             // so turning the phone over does not play it a second time.
             var isLaunching by rememberSaveable { mutableStateOf(true) }
 
+            // The theme is applied above every screen, so that no change of it can bypass the
+            // reveal, whether the change came from a setting or from the system.
             ThemeSwitchHost(isDarkMode = state.appTheme.isDarkMode()) {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    MyApplicationNavDisplay(isFirstLaunch = state.isFirstLaunch)
+                    AppNavigation()
 
                     if (isLaunching) {
                         ParticleLaunchReel(onFinished = { isLaunching = false })

@@ -32,10 +32,6 @@ configure<LibraryExtension> {
         sourceCompatibility(libs.versions.jvmTarget.get())
         targetCompatibility(libs.versions.jvmTarget.get())
     }
-    @Suppress("UnstableApiUsage")
-    testFixtures {
-        enable = true
-    }
 }
 
 kotlin {

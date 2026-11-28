@@ -3,9 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.hilt)
     alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.ksp)
 }
 
 configure<LibraryExtension> {
@@ -35,10 +33,6 @@ configure<LibraryExtension> {
         sourceCompatibility(libs.versions.jvmTarget.get())
         targetCompatibility(libs.versions.jvmTarget.get())
     }
-    @Suppress("UnstableApiUsage")
-    testFixtures {
-        enable = true
-    }
 }
 
 kotlin {
@@ -50,8 +44,7 @@ kotlin {
 dependencies {
     implementation(project(":core:annotation"))
 
-    implementation(libs.google.hilt.android)
-    ksp(libs.google.hilt.compiler)
+    api(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.collections.immutable)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization)
@@ -64,10 +57,4 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.mockk.mockk)
 
-    testFixturesImplementation(libs.androidx.lifecycle.process)
-    testFixturesImplementation(libs.kotlinx.serialization)
-    testFixturesImplementation(platform(libs.junit.bom))
-    testFixturesImplementation(libs.junit.jupiter)
-    testFixturesImplementation(libs.kotlinx.coroutines.test)
-    testFixturesImplementation(libs.mockk.mockk)
 }

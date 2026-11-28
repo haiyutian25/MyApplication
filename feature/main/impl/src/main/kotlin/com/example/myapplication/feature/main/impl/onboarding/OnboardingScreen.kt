@@ -3,17 +3,19 @@ package com.example.myapplication.feature.main.impl.onboarding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
- * The onboarding: one flow of steps, where the statements glide past and the panel under them asks
- * for the choice that the current step belongs to.
+ * The introduction: one flow of steps, where the statements glide past and the panel under them
+ * asks for the choice that the current step belongs to.
+ *
+ * The screen draws [OnboardingState] and reports what the user does as [OnboardingUiEvent].
+ * Whether the current step is the last one is a fact about the content, so the screen works it out
+ * once, and the three ways of leaving — the skip, the swipe and the button — all report the same
+ * event.
  */
 @Composable
 internal fun OnboardingScreen(
@@ -21,48 +23,43 @@ internal fun OnboardingScreen(
     viewModel: OnboardingViewModel = hiltViewModel(),
 ) {
     val steps = viewModel.steps
-    val currentStepIndex by viewModel.currentStepIndex.collectAsStateWithLifecycle()
+    val state by viewModel.stateFlow.collectAsStateWithLifecycle()
 
-    var isFinishing by remember { mutableStateOf(false) }
+    val currentStep = steps[state.currentStepIndex]
+    val isLastStep = state.isLastStep(stepCount = steps.size)
 
-    val currentStep = steps[currentStepIndex]
-    val isLastStep = currentStepIndex == steps.lastIndex
-
-    fun finishOnboarding() {
-        if (isFinishing) return
-        isFinishing = true
-        viewModel.completeOnboarding()
+    // Leaving the introduction is recorded by the ViewModel, in one place, whichever way the user
+    // leaves it: the host is only told that it is over so it can show the app.
+    fun finish() {
+        viewModel.onEvent(OnboardingUiEvent.Finished)
         onFinished()
     }
 
-    fun goToNextStep() {
-        if (isLastStep) finishOnboarding() else viewModel.goToNextStep()
-    }
-
-    fun goToPreviousStep() {
-        viewModel.goToPreviousStep()
+    fun goForward() {
+        if (isLastStep) finish() else viewModel.onEvent(OnboardingUiEvent.NextStepClicked)
     }
 
     OnboardingFlowScaffold(
         statements = steps,
-        currentStepIndex = currentStepIndex,
+        currentStepIndex = state.currentStepIndex,
         showSkip = !isLastStep,
-        onSkip = ::finishOnboarding,
-        onSwipeForward = ::goToNextStep,
-        onSwipeBackward = ::goToPreviousStep,
+        onSkip = ::finish,
+        onSwipeForward = ::goForward,
+        onSwipeBackward = { viewModel.onEvent(OnboardingUiEvent.PreviousStepClicked) },
         panel = {
             OnboardingChoicePanel(
                 choice = currentStep.choice,
-                viewModel = viewModel,
+                state = state,
+                onEvent = viewModel::onEvent,
                 modifier = Modifier.fillMaxWidth(),
             )
         },
         bottomBar = {
             OnboardingFlowBottomBar(
                 label = stringResource(id = currentStep.buttonLabelRes),
-                showBack = currentStepIndex > 0,
-                onBack = ::goToPreviousStep,
-                onNext = ::goToNextStep,
+                showBack = state.currentStepIndex > 0,
+                onBack = { viewModel.onEvent(OnboardingUiEvent.PreviousStepClicked) },
+                onNext = ::goForward,
             )
         },
         showOnboardingMascot = true,

@@ -1,34 +1,26 @@
 package com.example.myapplication.network.di
 
-import android.content.Context
-import com.example.myapplication.network.AppUpdateManager
+import com.example.myapplication.network.remote.AppUpdateRemoteDataSource
+import com.example.myapplication.network.remote.AppUpdateRemoteDataSourceImpl
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
-import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 import okhttp3.OkHttpClient
 
 /**
- * Provides the app's in-app update checker and the HTTP client it uses.
+ * Provides the app's shared HTTP client, and the data source that reads the published releases of
+ * the app.
  *
- * The client is the app's shared one: nothing else in the app builds an [OkHttpClient] yet, so this
- * is where it is created.
+ * The data source is constructed here rather than bound, because two of its arguments are plain
+ * strings — the hosts the releases are read from — and a string cannot be resolved from the graph
+ * on its own. Constructing it here also keeps the hosts from becoming injectable anywhere else,
+ * where they would mean nothing.
  */
 @Module
 @InstallIn(SingletonComponent::class)
 internal object AppUpdateModule {
-
-    /**
-     * Checks GitHub Releases for a newer build of the app and downloads it.
-     */
-    @Provides
-    @Singleton
-    fun provideAppUpdateManager(
-        @ApplicationContext context: Context,
-        httpClient: OkHttpClient,
-    ): AppUpdateManager = AppUpdateManager(context = context, httpClient = httpClient)
 
     /**
      * The HTTP client used to check for and download app updates.
@@ -36,4 +28,13 @@ internal object AppUpdateModule {
     @Provides
     @Singleton
     fun provideOkHttpClient(): OkHttpClient = OkHttpClient.Builder().build()
+
+    /**
+     * Reads the published releases of the app, from the hosts the app is published on.
+     */
+    @Provides
+    @Singleton
+    fun provideAppUpdateRemoteDataSource(
+        httpClient: OkHttpClient,
+    ): AppUpdateRemoteDataSource = AppUpdateRemoteDataSourceImpl(httpClient = httpClient)
 }

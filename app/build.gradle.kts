@@ -134,9 +134,12 @@ kotlin {
 }
 
 dependencies {
+    // The app shell wires the whole graph together, so it depends on every layer: the domain for
+    // the use cases it calls, and the data and network modules for the Hilt modules they install.
     implementation(project(":core:annotation"))
     implementation(project(":core:common"))
     implementation(project(":core:data"))
+    implementation(project(":core:domain"))
     implementation(project(":core:navigation"))
     implementation(project(":core:network"))
     implementation(project(":core:ui"))
@@ -177,10 +180,7 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     // Pull in test fixtures from other modules
-    testImplementation(testFixtures(project(":core:common")))
-    testImplementation(testFixtures(project(":core:data")))
-    testImplementation(testFixtures(project(":core:network")))
-    testImplementation(testFixtures(project(":core:ui")))
+    testImplementation(project(":core:testing"))
 
     testImplementation(libs.androidx.compose.ui.test)
     testImplementation(libs.google.hilt.android.testing)

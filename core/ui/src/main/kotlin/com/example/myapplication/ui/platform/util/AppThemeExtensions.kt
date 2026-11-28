@@ -3,7 +3,7 @@ package com.example.myapplication.ui.platform.util
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
-import com.example.myapplication.core.model.AppTheme
+import com.example.myapplication.domain.model.AppTheme
 
 /**
  * Determines whether the given [AppTheme] shows the app in dark mode, given what the system itself

@@ -1,70 +1,58 @@
 package com.example.myapplication.feature.main.impl.onboarding
 
-import androidx.lifecycle.ViewModel
-import com.example.myapplication.core.model.AppTheme
-import com.example.myapplication.data.repository.userpreferences.UserPreferencesRepository
+import com.example.myapplication.domain.repository.UserPreferencesRepository
+import com.example.myapplication.ui.platform.mvi.MviViewModel
+import com.example.myapplication.ui.platform.mvi.NoEffect
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import javax.inject.Inject
 
 /**
- * Holds the choices the onboarding writes: the theme it offers, and the flag that says the app has
- * been introduced and should not be introduced again.
+ * Holds the choices the introduction writes: the theme it offers, and the flag that says the app
+ * has been introduced and should not be introduced again.
+ *
+ * The steps themselves are content, not state: they are read from resources and never change, so
+ * only how far the flow has come is state.
+ *
+ * The theme is written through the repository that owns it rather than through a case of its own,
+ * because there is no rule between the two but the storage.
  */
 @HiltViewModel
 class OnboardingViewModel @Inject constructor(
     private val userPreferencesRepository: UserPreferencesRepository,
-) : ViewModel() {
-
-    /**
-     * The theme the app is currently set to.
-     */
-    val appTheme: StateFlow<AppTheme> = userPreferencesRepository.appThemeFlow
-
-    /**
-     * Updates the theme that the app should use.
-     */
-    fun setAppTheme(appTheme: AppTheme) {
-        userPreferencesRepository.setAppTheme(appTheme)
-    }
-
-    /**
-     * Marks the first launch of the app as having completed, so the onboarding does not show again.
-     */
-    fun completeOnboarding() {
-        userPreferencesRepository.markFirstLaunchComplete()
-    }
-
-    private val mutableCurrentStepIndex: MutableStateFlow<Int> = MutableStateFlow(0)
-
+) : MviViewModel<OnboardingState, OnboardingUiEvent, NoEffect>(
+    initialState = OnboardingState(appTheme = userPreferencesRepository.appTheme),
+) {
     /**
      * The steps the flow walks through, in order.
      */
     internal val steps: List<OnboardingStep> = onboardingSteps()
 
-    /**
-     * How far the flow has come: the index of the step the onboarding is showing.
-     */
-    val currentStepIndex: StateFlow<Int> = mutableCurrentStepIndex.asStateFlow()
+    private val reducer = onboardingReducer(stepCount = steps.size)
 
-    /**
-     * Moves on to the step after the current one, if there is one.
-     */
-    fun goToNextStep() {
-        if (mutableCurrentStepIndex.value < steps.lastIndex) {
-            mutableCurrentStepIndex.update { it + 1 }
+    init {
+        launch {
+            userPreferencesRepository.appThemeFlow.collect { appTheme ->
+                onEvent(OnboardingUiEvent.ThemeChanged(appTheme = appTheme))
+            }
         }
     }
 
-    /**
-     * Moves back to the step before the current one, if there is one.
-     */
-    fun goToPreviousStep() {
-        if (mutableCurrentStepIndex.value > 0) {
-            mutableCurrentStepIndex.update { it - 1 }
+    override fun handleEvent(event: OnboardingUiEvent) {
+        when (event) {
+            OnboardingUiEvent.Finished -> handleFinished()
+            is OnboardingUiEvent.ThemeSelected -> handleThemeSelected(event)
+            else -> reduce(reducer = reducer, event = event)
         }
+    }
+
+    private fun handleThemeSelected(event: OnboardingUiEvent.ThemeSelected) {
+        // The repository publishes the new theme back to every screen, so the state follows from
+        // the same flow the rest of the app reads.
+        userPreferencesRepository.setAppTheme(appTheme = event.appTheme)
+        reduce(reducer = reducer, event = event)
+    }
+
+    private fun handleFinished() {
+        userPreferencesRepository.markFirstLaunchComplete()
     }
 }

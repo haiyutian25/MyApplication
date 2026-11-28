@@ -35,10 +35,6 @@ configure<LibraryExtension> {
         sourceCompatibility(libs.versions.jvmTarget.get())
         targetCompatibility(libs.versions.jvmTarget.get())
     }
-    @Suppress("UnstableApiUsage")
-    testFixtures {
-        enable = true
-    }
 }
 
 kotlin {
@@ -48,8 +44,12 @@ kotlin {
 }
 
 dependencies {
+    api(project(":core:domain"))
+
     implementation(project(":core:annotation"))
     implementation(project(":core:common"))
+    implementation(libs.androidx.datastore.preferences)
+    implementation(project(":core:logger"))
     implementation(project(":core:network"))
 
     implementation(libs.androidx.appcompat)
@@ -63,8 +63,9 @@ dependencies {
     implementation(libs.timber)
 
     // Pull in test fixtures from other modules
-    testImplementation(testFixtures(project(":core:common")))
 
+    testImplementation(project(":core:testing"))
+    testImplementation(libs.robolectric.robolectric)
     testImplementation(platform(libs.junit.bom))
     testRuntimeOnly(libs.junit.platform.launcher)
     testImplementation(libs.junit.jupiter)
@@ -73,8 +74,4 @@ dependencies {
     testImplementation(libs.mockk.mockk)
     testImplementation(libs.square.turbine)
 
-    testFixturesImplementation(project(":core:common"))
-    testFixturesImplementation(platform(libs.junit.bom))
-    testFixturesImplementation(libs.junit.jupiter)
-    testFixturesImplementation(libs.kotlinx.coroutines.test)
 }

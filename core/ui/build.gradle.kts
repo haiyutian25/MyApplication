@@ -46,14 +46,12 @@ configure<LibraryExtension> {
         unitTests.isIncludeAndroidResources = true
         unitTests.isReturnDefaultValues = true
     }
-    @Suppress("UnstableApiUsage")
-    testFixtures {
-        enable = true
-    }
     sourceSets["main"].res.directories.add("src/test/res")
 }
 
 dependencies {
+    api(project(":core:domain"))
+
     implementation(project(":core:annotation"))
     implementation(project(":core:common"))
 
@@ -77,7 +75,6 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     // Pull in test fixtures from other modules
-    testImplementation(testFixtures(project(":core:common")))
 
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
@@ -88,17 +85,6 @@ dependencies {
     testImplementation(libs.androidx.compose.ui.test)
     testImplementation(libs.square.turbine)
 
-    testFixturesImplementation(platform(libs.androidx.compose.bom))
-    testFixturesImplementation(libs.androidx.activity.compose)
-    testFixturesImplementation(libs.androidx.compose.ui.test)
-    testFixturesImplementation(libs.google.hilt.android.testing)
-    testFixturesImplementation(platform(libs.junit.bom))
-    testFixturesImplementation(libs.junit.jupiter)
-    testFixturesImplementation(libs.junit.vintage)
-    testFixturesImplementation(libs.kotlinx.coroutines.test)
-    testFixturesImplementation(libs.mockk.mockk)
-    testFixturesImplementation(libs.robolectric.robolectric)
-    testFixturesImplementation(libs.square.turbine)
 }
 
 kotlin {

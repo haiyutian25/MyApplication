@@ -2,9 +2,10 @@ package com.example.myapplication.data.repository.applanguage
 
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
-import com.example.myapplication.core.model.AppLanguage
+import com.example.myapplication.domain.model.AppLanguage
+import com.example.myapplication.domain.repository.AppLanguageRepository
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -20,7 +21,10 @@ class AppLanguageRepositoryImpl @Inject constructor() : AppLanguageRepository {
     private val mutableAppLanguageFlow: MutableStateFlow<AppLanguage> =
         MutableStateFlow(readFromPlatform())
 
-    override val appLanguageFlow: StateFlow<AppLanguage> = mutableAppLanguageFlow.asStateFlow()
+    override val appLanguage: AppLanguage
+        get() = mutableAppLanguageFlow.value
+
+    override val appLanguageFlow: Flow<AppLanguage> = mutableAppLanguageFlow.asStateFlow()
 
     override fun setAppLanguage(appLanguage: AppLanguage) {
         AppCompatDelegate.setApplicationLocales(

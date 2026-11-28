@@ -7,10 +7,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -28,13 +26,10 @@ import androidx.compose.material.icons.outlined.Face
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -54,7 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.myapplication.core.model.AppTheme
+import com.example.myapplication.domain.model.AppTheme
 import com.example.myapplication.ui.platform.components.DismissOnScreenPause
 import com.example.myapplication.ui.platform.components.ImmersiveTopBar
 import com.example.myapplication.ui.platform.components.ImmersiveTopBarIconButton
@@ -96,7 +91,6 @@ private const val CHEVRON_EXPANDED_ROTATION = 180f
  * A setting that only has a handful of mutually exclusive values is changed in place, from a menu
  * that opens on its own row, rather than on a screen of its own.
  */
-@Suppress("LongMethod") // One layout: the groups of entries, and the dialog they open.
 @Composable
 fun SettingsScreen(
     onNavigateBack: () -> Unit,
@@ -106,6 +100,35 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.stateFlow.collectAsStateWithLifecycle()
+
+    SettingsContent(
+        state = state,
+        onEvent = viewModel::onEvent,
+        onNavigateBack = onNavigateBack,
+        onNavigateToAboutScreen = onNavigateToAboutScreen,
+        onNavigateToMascotsScreen = onNavigateToMascotsScreen,
+        onNavigateToParticleTextScreen = onNavigateToParticleTextScreen,
+    )
+}
+
+/**
+ * The layout of the settings, without the ViewModel around it, so that it can be drawn from a state
+ * alone: a preview, or a UI test of what a given state looks like.
+ *
+ * What the screen remembers for itself is only which menu is open, because that is a property of
+ * this page and of nothing else: the theme and the language are in the state, which is what the
+ * ViewModel publishes and what the host applies.
+ */
+@Suppress("LongMethod") // One layout: the groups of entries, and the dialog they open.
+@Composable
+internal fun SettingsContent(
+    state: SettingsState,
+    onEvent: (SettingsUiEvent) -> Unit,
+    onNavigateBack: () -> Unit,
+    onNavigateToAboutScreen: () -> Unit,
+    onNavigateToMascotsScreen: () -> Unit,
+    onNavigateToParticleTextScreen: () -> Unit,
+) {
     // One menu of a group is open at a time, so which one it is is the whole of what the screen
     // has to remember about them: opening a menu is what closes the other.
     var expandedMenu by rememberSaveable { mutableStateOf<SettingsMenu?>(null) }
@@ -164,8 +187,8 @@ fun SettingsScreen(
                             if (isSameLook) {
                                 // The app is already shown this way, so there is nothing for a
                                 // reveal to uncover: only the choice has to be recorded.
-                                viewModel.trySendAction(
-                                    SettingsAction.AppThemeSelect(appTheme = appTheme),
+                                onEvent(
+                                    SettingsUiEvent.ThemeSelected(appTheme = appTheme),
                                 )
                             } else {
                                 // The mode itself is switched above this screen, by the host that
@@ -177,8 +200,8 @@ fun SettingsScreen(
                                 // chevron pointing up with no menu under it.
                                 scope.launch {
                                     delay(MENU_CLOSE_SETTLE_MILLIS)
-                                    viewModel.trySendAction(
-                                        SettingsAction.AppThemeSelect(appTheme = appTheme),
+                                    onEvent(
+                                        SettingsUiEvent.ThemeSelected(appTheme = appTheme),
                                     )
                                 }
                             }
@@ -196,8 +219,8 @@ fun SettingsScreen(
                             }
                         },
                         onLanguageSelect = { language ->
-                            viewModel.trySendAction(
-                                SettingsAction.AppLanguageSelect(appLanguage = language),
+                            onEvent(
+                                SettingsUiEvent.LanguageSelected(appLanguage = language),
                             )
                             expandedMenu = null
                         },
@@ -408,145 +431,3 @@ private fun AppTheme.label(): String = stringResource(
  * The language entry lives in its own file: it is the same row and menu as the theme entry, and
  * keeping it apart keeps this file to the screen itself.
  */
-
-/**
- * The panel that holds the entry that checks for a newer build of the app, which the about screen
- * shows under what the app is. It carries no title: on that screen it has nothing to introduce it
- * to, and says what it is by itself.
- */
-@Composable
-internal fun UpdatePanel(
-    state: AppUpdateUiState,
-    onUpdateClick: () -> Unit,
-) {
-    SettingsGroup {
-        UpdateEntry(state = state, onClick = onUpdateClick)
-    }
-}
-
-/**
- * The entry that checks the published releases of the app for a newer build and, once one is found,
- * downloads it and hands it to the system installer.
- *
- * A single row does both: its first press runs the check, and a press after a newer build was found
- * downloads it. What the row shows at its end follows the same state, so the row says what the next
- * press will do.
- */
-@Composable
-internal fun UpdateEntry(
-    state: AppUpdateUiState,
-    onClick: () -> Unit,
-) {
-    SettingsGroupRow(
-        icon = Icons.Outlined.Info,
-        title = stringResource(id = R.string.settings_check_updates),
-        onClick = onClick,
-        trailingContent = {
-            Text(
-                text = state.entryLabel(),
-                style = MyApplicationTheme.typography.bodyMedium,
-                color = MyApplicationTheme.colorScheme.onSurfaceVariant,
-            )
-        },
-    )
-}
-
-/**
- * What the update entry shows at its end: the version of the installed app, or that the check its
- * last press started is still running.
- */
-@Composable
-@ReadOnlyComposable
-private fun AppUpdateUiState.entryLabel(): String = if (isChecking) {
-    stringResource(id = R.string.update_checking)
-} else {
-    "v$currentVersion"
-}
-
-/**
- * The dialog the check opens, which is where the update is offered: it shows the release notes of
- * the newer build and only downloads it once the user asks for it, or says that the installed build
- * is the newest one, or reports why the check or the download failed.
- */
-@Suppress("LongMethod") // The dialog is one layout: what it says, the progress and its actions.
-@Composable
-internal fun UpdateDialog(
-    state: AppUpdateUiState,
-    onDownload: () -> Unit,
-    onOpenRelease: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val info = state.info
-    val title: String
-    val message: String
-    when {
-        state.errorMessage != null -> {
-            title = stringResource(id = R.string.update_failed_title)
-            message = stringResource(id = R.string.update_failed_message, state.errorMessage)
-        }
-        info == null -> return
-        info.hasUpdate -> {
-            title = stringResource(id = R.string.update_available_title, info.latestVersion)
-            message = info.releaseNotes.ifBlank { info.releaseTitle }
-        }
-        else -> {
-            title = stringResource(id = R.string.update_up_to_date_title)
-            message = stringResource(id = R.string.update_up_to_date_message, info.currentVersion)
-        }
-    }
-
-    val canDownload = info != null && info.hasUpdate && info.apkDownloadUrl != null
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        // The dialog belongs to the page it is opened from, so it takes the page background rather
-        // than the container colour Material picks for dialogs (surfaceContainerHigh), and no
-        // tonal elevation so that the colour stays exactly the one the pages use.
-        containerColor = MyApplicationTheme.colorScheme.background,
-        tonalElevation = 0.dp,
-        title = { Text(text = title) },
-        text = {
-            Column {
-                Text(text = message)
-                if (state.isDownloading) {
-                    LinearProgressIndicator(
-                        progress = { state.downloadProgress ?: 0f },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 12.dp),
-                    )
-                    Text(
-                        text = stringResource(id = R.string.update_downloading),
-                        style = MyApplicationTheme.typography.bodySmall,
-                        color = MyApplicationTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            if (canDownload) {
-                TextButton(
-                    onClick = onDownload,
-                    enabled = !state.isDownloading,
-                ) {
-                    Text(text = stringResource(id = R.string.update_download))
-                }
-            } else {
-                TextButton(onClick = onDismiss) {
-                    Text(text = stringResource(id = R.string.update_dismiss))
-                }
-            }
-        },
-        dismissButton = {
-            if (canDownload) {
-                TextButton(onClick = onOpenRelease) {
-                    Text(text = stringResource(id = R.string.update_open_release))
-                }
-                TextButton(onClick = onDismiss) {
-                    Text(text = stringResource(id = R.string.update_dismiss))
-                }
-            }
-        },
-    )
-}

@@ -57,9 +57,8 @@ dependencies {
 
     implementation(project(":core:annotation"))
     implementation(project(":core:common"))
-    implementation(project(":core:data"))
+    implementation(project(":core:domain"))
     implementation(project(":core:navigation"))
-    implementation(project(":core:network"))
     implementation(project(":core:ui"))
 
     implementation(libs.androidx.activity.compose)
@@ -85,7 +84,7 @@ dependencies {
 
     debugImplementation(libs.androidx.compose.ui.tooling)
 
-    testImplementation(testFixtures(project(":core:common")))
+    testImplementation(project(":core:testing"))
     testImplementation(platform(libs.junit.bom))
     testRuntimeOnly(libs.junit.platform.launcher)
     testImplementation(libs.junit.jupiter)
@@ -93,4 +92,10 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.mockk.mockk)
     testImplementation(libs.square.turbine)
+
+    // Compose UI tests run on the JVM through Robolectric, so a screen can be drawn and pressed
+    // without a device.
+    testImplementation(libs.androidx.compose.ui.test)
+    testImplementation(libs.robolectric.robolectric)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

@@ -36,10 +36,6 @@ configure<LibraryExtension> {
         sourceCompatibility(libs.versions.jvmTarget.get())
         targetCompatibility(libs.versions.jvmTarget.get())
     }
-    @Suppress("UnstableApiUsage")
-    testFixtures {
-        enable = true
-    }
 }
 
 kotlin {
@@ -74,17 +70,4 @@ dependencies {
     testImplementation(libs.square.okhttp.mockwebserver)
     testImplementation(libs.square.turbine)
 
-    testFixturesImplementation(project(":core:common"))
-    testFixturesImplementation(platform(libs.junit.bom))
-    testFixturesRuntimeOnly(libs.junit.platform.launcher)
-    testFixturesImplementation(libs.junit.jupiter)
-    testFixturesImplementation(libs.junit.vintage)
-    testFixturesImplementation(libs.kotlinx.serialization)
-    testFixturesImplementation(libs.mockk.mockk)
-    testFixturesImplementation(platform(libs.square.okhttp.bom))
-    testFixturesImplementation(libs.square.okhttp)
-    testFixturesImplementation(libs.square.okhttp.mockwebserver)
-    testFixturesImplementation(platform(libs.square.retrofit.bom))
-    testFixturesImplementation(libs.square.retrofit)
-    testFixturesImplementation(libs.square.retrofit.kotlinx.serialization)
 }

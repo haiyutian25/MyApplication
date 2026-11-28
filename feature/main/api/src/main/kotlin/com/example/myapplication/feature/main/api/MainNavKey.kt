@@ -22,11 +22,11 @@ sealed interface MainNavKey : NavKey {
 }
 
 /**
- * Backward-compatible alias for the root navigation route.
+ * The route of the root navigation, named for the shell that starts on it.
  */
 typealias RootNavRoute = MainNavKey.RootNav
 
 /**
- * Backward-compatible alias for the home navigation route.
+ * The route of the home screen, named for the entry that shows it.
  */
 typealias HomeRoute = MainNavKey.Home

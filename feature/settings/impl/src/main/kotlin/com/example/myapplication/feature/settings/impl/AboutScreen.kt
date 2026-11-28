@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.myapplication.feature.settings.impl.update.UpdateUiEvent
 import com.example.myapplication.ui.platform.components.ImmersiveTopBar
 import com.example.myapplication.ui.platform.components.immersiveTopBarContentPadding
 import com.example.myapplication.ui.platform.components.mascot.JellyBobView
@@ -89,13 +90,15 @@ fun AboutScreen(
             AboutWords()
             Spacer(modifier = Modifier.height(height = AboutSpacing))
             UpdatePanel(
-                state = state.appUpdate,
-                onUpdateClick = { viewModel.trySendAction(SettingsAction.CheckForUpdates) },
+                state = state.update,
+                onUpdateClick = {
+                    viewModel.onEvent(SettingsUiEvent.Update(UpdateUiEvent.CheckRequested))
+                },
             )
 
             // The foot of the screen sits at the bottom of it, not directly under the words.
             Spacer(modifier = Modifier.weight(weight = 1f))
-            AboutFooter(version = state.appUpdate.currentVersion)
+            AboutFooter(version = state.update.currentVersion)
         }
 
         ImmersiveTopBar(
@@ -103,10 +106,16 @@ fun AboutScreen(
         )
 
         UpdateDialog(
-            state = state.appUpdate,
-            onDownload = { viewModel.trySendAction(SettingsAction.DownloadAndInstallUpdate) },
-            onOpenRelease = { viewModel.trySendAction(SettingsAction.OpenReleasePage) },
-            onDismiss = { viewModel.trySendAction(SettingsAction.DismissUpdate) },
+            state = state.update,
+            onDownload = {
+                viewModel.onEvent(SettingsUiEvent.Update(UpdateUiEvent.DownloadRequested))
+            },
+            onOpenRelease = {
+                viewModel.onEvent(SettingsUiEvent.Update(UpdateUiEvent.OpenReleasePageRequested))
+            },
+            onDismiss = {
+                viewModel.onEvent(SettingsUiEvent.Update(UpdateUiEvent.Dismissed))
+            },
         )
     }
 }

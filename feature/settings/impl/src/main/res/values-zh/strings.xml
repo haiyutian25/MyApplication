@@ -81,4 +81,16 @@
     <!-- Particle text screen -->
     <!-- Shown at the foot of the particle text screen, which restarts the reel on a tap. -->
     <string name="particle_text_hint">轻点任意处重播</string>
+    <!-- Shown in the update dialog when the failure has no description of its own. -->
+    <string name="update_failed_unexplained">更新未能完成。</string>
+    <!-- Shown when the published releases could not be reached at all. -->
+    <string name="update_failed_network">无法连接发布页，请检查网络后重试。</string>
+    <!-- Shown when the publishing service refused the request, such as when it rate-limits. -->
+    <string name="update_failed_authentication">发布服务拒绝了请求，请稍后重试。</string>
+    <!-- Shown when the newer build is no longer published where it was. -->
+    <string name="update_failed_business">已找不到该新版本。</string>
+    <!-- Shown when a value the app sent with the request did not pass validation. -->
+    <string name="update_failed_validation">请求内容无效，这是应用自身的问题。</string>
+    <!-- Shown when the download could not be stored on the device. -->
+    <string name="update_failed_database">无法保存下载内容，请清理空间后重试。</string>
 </resources>

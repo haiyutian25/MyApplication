@@ -57,6 +57,18 @@
     <string name="update_failed_title">Update failed</string>
     <!-- Message of the dialog shown when checking or downloading failed. %1$s is the reason. -->
     <string name="update_failed_message">%1$s</string>
+    <!-- Shown in the update dialog when the failure has no description of its own. -->
+    <string name="update_failed_unexplained">The update could not be completed.</string>
+    <!-- Shown when the published releases could not be reached at all. -->
+    <string name="update_failed_network">The releases could not be reached. Check the connection and try again.</string>
+    <!-- Shown when the publishing service refused the request, such as when it rate-limits. -->
+    <string name="update_failed_authentication">The publishing service refused the request. Try again later.</string>
+    <!-- Shown when the newer build is no longer published where it was. -->
+    <string name="update_failed_business">The newer build could not be found any more.</string>
+    <!-- Shown when a value the app sent with the request did not pass validation. -->
+    <string name="update_failed_validation">The request was not valid. This is a problem with the app, not with you.</string>
+    <!-- Shown when the download could not be stored on the device. -->
+    <string name="update_failed_database">The download could not be saved on this device. Free up some space and try again.</string>
     <!-- Action of the update dialog that downloads the newer build and installs it. -->
     <string name="update_download">Download and install</string>
     <!-- Action of the update dialog that opens the release page in a browser. -->

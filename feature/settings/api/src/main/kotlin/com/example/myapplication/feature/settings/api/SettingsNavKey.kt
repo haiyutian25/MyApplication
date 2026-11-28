@@ -36,21 +36,21 @@ sealed interface SettingsNavKey : NavKey {
 }
 
 /**
- * Backward-compatible alias for the settings route.
+ * The route of the settings screen, named for the entry that shows it.
  */
 typealias SettingsRoute = SettingsNavKey.Settings
 
 /**
- * Backward-compatible alias for the mascots route.
+ * The route of the mascots screen, named for the entry that shows it.
  */
 typealias MascotsRoute = SettingsNavKey.Mascots
 
 /**
- * Backward-compatible alias for the about route.
+ * The route of the about screen, named for the entry that shows it.
  */
 typealias AboutRoute = SettingsNavKey.About
 
 /**
- * Backward-compatible alias for the particle text route.
+ * The route of the particle text screen, named for the entry that shows it.
  */
 typealias ParticleTextRoute = SettingsNavKey.ParticleText

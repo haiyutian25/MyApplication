@@ -25,3 +25,10 @@ local.properties
 *.jks
 *.keystore
 keystore.properties
+
+# JVM crash dumps. The JVM writes these next to the working directory of whichever process died
+# (a Gradle test worker, the Gradle daemon, or the wrapper), so they turn up both at the root and
+# inside module folders. They are diagnostics for the machine, not part of the project.
+hs_err_pid*.log
+replay_pid*.log
+*.hprof
